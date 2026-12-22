@@ -1,0 +1,34 @@
+# Wildman Tracker
+
+A small, dependency-free tracker for training cycles, weeks and days. It works in the browser and installs on a phone for offline use.
+
+This is a personal project, not affiliated with or endorsed by Wildman Athletica.
+
+## Where your data lives
+
+| How you open it | Data is saved |
+|---|---|
+| `http://` from your own server | on the server (`/mwildman/api/cycles`) |
+| `https://` (for example GitHub Pages) | in that browser, on that device |
+
+There is no automatic sync. Use **export all (json)** and **import all (json)** to move data between devices. Importing a cycle that already exists but differs asks before replacing it.
+
+## Install on a phone
+
+1. Open the GitHub Pages address while online.
+2. iPhone: **Share → Add to Home Screen**. Android: **Install app**.
+3. Open it once in airplane mode to confirm it works offline.
+
+Export regularly. Clearing the browser's site data deletes the phone copy.
+
+## Publish your own
+
+In the repo, go to **Settings → Pages → Deploy from a branch**, choose `main` and `/ (root)`, then **Save**.
+
+## Files
+
+- `index.html`: the whole app
+- `sw.js`: offline cache
+- `manifest.webmanifest`, `icon.png`: home screen install
+
+Keep your exported data files out of the repo.
