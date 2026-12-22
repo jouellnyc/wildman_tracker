@@ -6,6 +6,12 @@ This is a personal project, not affiliated with or endorsed by <A HREF="https://
 
 <img width="1419" height="962" alt="image" src="https://github.com/user-attachments/assets/5abe6338-94a8-442b-bb11-4ccd0fbaf4ea" />
 
+
+You can keep notes and refer back to them later. The tracker is aware of the club integration track:
+
+<img width="1431" height="240" alt="image" src="https://github.com/user-attachments/assets/37480281-dcf7-449a-a7d3-c89054ac8969" />
+
+
 ## Where your data lives
 
 | How you open it | Data is saved |
