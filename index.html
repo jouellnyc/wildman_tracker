@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wildman Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#14161a">
+</head>
+<body style="margin:0;background:#14161a;padding:20px 0;">
+<style>
+  :root {
+    --bg: #14161a;
+    --panel: #1c1f26;
+    --panel-2: #232730;
+    --line: #2c313c;
+    --ink: #e7e6e2;
+    --ink-dim: #9aa0ab;
+    --rust: #c9743a;
+    --rust-dim: #8a5228;
+    --teal: #5fa8a0;
+    --sun-red: #e2504a;
+    --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, "Inter", "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  #wt-page {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+
+  #wt-root {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    padding: 20px;
+    border-radius: 10px;
+  }
+
+  .wt-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+  .wt-head h1 {
+    font-family: var(--mono);
+    font-size: 15px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--rust);
+    margin: 0;
+    font-weight: 600;
+  }
+  .wt-progress {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-dim);
+  }
+  .wt-progress b { color: var(--teal); }
+
+  .wt-panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+
+  .wt-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .wt-row:last-child { margin-bottom: 0; }
+  .wt-row label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-dim);
+    width: 62px;
+    flex-shrink: 0;
+  }
+  .wt-select,
+  .wt-row input[type="text"],
+  .wt-row input[type="date"] {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    border-radius: 5px;
+    padding: 7px 9px;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .wt-select { flex: 1; min-width: 140px; }
+  .wt-row input[type="text"] { flex: 1; min-width: 100px; }
+  .wt-select:focus,
+  .wt-row input:focus { outline: 1px solid var(--rust); }
+
+  .wt-btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 14px;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    color: var(--ink-dim);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .wt-btn.primary { background: var(--rust); color: #fff; border-color: var(--rust); font-weight: 600; }
+  .wt-btn.primary:hover { background: #d9824a; }
+  .wt-btn.danger:hover { color: var(--sun-red); border-color: var(--sun-red); }
+  .wt-btn:hover { color: var(--ink); }
+
+  .wt-meta-line {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-dim);
+  }
+  .wt-meta-line b { color: var(--ink); font-weight: 600; }
+
+  .wt-track-toggle { display: flex; gap: 6px; flex: 1; }
+  .wt-track-toggle button {
+    flex: 1;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    padding: 7px 8px;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    color: var(--ink-dim);
+    cursor: pointer;
+  }
+  .wt-track-toggle button.active { background: var(--rust-dim); color: #fff; border-color: var(--rust); }
+
+  .wt-progress-bar {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    height: 8px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .wt-progress-bar-fill {
+    height: 100%;
+    background: var(--teal);
+    border-radius: 20px;
+    transition: width 0.2s ease;
+  }
+
+  .wt-week-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .wt-week-nav {
+    font-family: var(--mono);
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    color: var(--ink-dim);
+    border-radius: 5px;
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .wt-week-nav:hover:not(:disabled) { color: var(--ink); border-color: var(--rust); }
+  .wt-week-nav:disabled { opacity: 0.3; cursor: default; }
+  .wt-week-tab {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 12px;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    color: var(--ink-dim);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .wt-week-tab:hover { color: var(--ink); }
+  .wt-week-tab.active { background: var(--rust-dim); color: #fff; border-color: var(--rust); font-weight: 600; }
+  .wt-week-tab.complete { border-color: var(--teal); color: var(--teal); }
+  .wt-week-tab.complete.active { color: #fff; }
+
+  .wt-days-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .wt-day-row {
+    flex: 1 1 640px;
+    max-width: 100%;
+  }
+
+  .wt-day-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .wt-day-row:last-child { border-bottom: none; }
+
+  .wt-day-row-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .wt-check {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    accent-color: var(--teal);
+    cursor: pointer;
+  }
+  .wt-day-label {
+    font-family: var(--mono);
+    font-size: 15px;
+    color: var(--ink-dim);
+    width: 78px;
+    flex-shrink: 0;
+  }
+  .wt-day-row.done .wt-day-label { color: var(--teal); }
+  .wt-day-dow {
+    font-size: 17px;
+    color: var(--ink-dim);
+    font-weight: normal;
+    opacity: 0.75;
+  }
+  .wt-day-date {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--ink-dim);
+    border-radius: 5px;
+    padding: 9px 10px;
+    font-family: var(--mono);
+    font-size: 14px;
+    flex: 1;
+    min-width: 0;
+  }
+  .wt-day-date:focus { outline: 1px solid var(--rust); color: var(--ink); }
+  .wt-day-date::-webkit-calendar-picker-indicator {
+    filter: invert(1) brightness(1.6);
+    cursor: pointer;
+  }
+  .wt-day-notes {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    border-radius: 5px;
+    padding: 14px 15px;
+    font-family: var(--mono);
+    font-size: 14.5px;
+    width: 100%;
+    min-height: 128px;
+    resize: vertical;
+    line-height: 1.5;
+  }
+  .wt-day-notes:focus { outline: 1px solid var(--rust); }
+
+  .wt-day-row-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .wt-day-saved {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--teal);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .wt-day-saved.show { opacity: 1; }
+  .wt-mobility-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-dim);
+    margin-right: auto;
+  }
+  .wt-mobility-badge.full { color: var(--teal); }
+  .wt-mobility-badge.partial { color: var(--rust); }
+  .wt-log-btn {
+    padding: 9px 18px;
+    font-size: 13px;
+  }
+
+  .wt-log-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 18px 0 10px 0;
+  }
+  .wt-log-head h2 {
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-dim);
+    margin: 0;
+  }
+
+  .wt-empty {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-dim);
+    padding: 10px 0;
+  }
+
+  .wt-toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--panel-2);
+    border: 1px solid var(--rust);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 8px 16px;
+    border-radius: 6px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 10;
+  }
+  .wt-toast.show { opacity: 1; }
+</style>
+
+<div id="wt-page">
+  <div id="wt-root">
+    <div class="wt-head">
+      <h1>wildman_tracker</h1>
+      <div class="wt-progress" id="wt-progress"></div>
+    </div>
+
+    <div class="wt-panel">
+      <div class="wt-row">
+        <label>cycle</label>
+        <select class="wt-select" id="wt-cycle-select"></select>
+        <button class="wt-btn" id="wt-new-cycle-btn">+ new cycle</button>
+      </div>
+      <div class="wt-row" id="wt-cycle-meta" style="display:none;"></div>
+    </div>
+
+    <div class="wt-panel" id="wt-new-cycle-form" style="display:none;">
+      <div class="wt-row">
+        <label>label</label>
+        <input type="text" id="wt-nc-label" placeholder="e.g. Cycle 1 - Sept 2026">
+      </div>
+      <div class="wt-row">
+        <label>track</label>
+        <div class="wt-track-toggle" id="wt-nc-track">
+          <button type="button" data-track="base" class="active">Base (4 wk / 2HC or SAC)</button>
+          <button type="button" data-track="club">Club Integration (8 wk)</button>
+        </div>
+      </div>
+      <div class="wt-row">
+        <label>tool 1</label>
+        <input type="text" id="wt-nc-tool1" placeholder="e.g. Kettlebell 6kg">
+      </div>
+      <div class="wt-row">
+        <label>tool 2</label>
+        <input type="text" id="wt-nc-tool2" placeholder="e.g. Single Arm Club 5lb">
+      </div>
+      <div class="wt-row" style="justify-content:flex-end;">
+        <button class="wt-btn" id="wt-nc-cancel">cancel</button>
+        <button class="wt-btn primary" id="wt-nc-create">create cycle</button>
+      </div>
+    </div>
+
+    <div id="wt-grid-panel"></div>
+
+    <div class="wt-log-head">
+      <h2>manage</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+        <button class="wt-btn" id="wt-export-all">export all (json)</button>
+        <button class="wt-btn" id="wt-import-all">import all (json)</button>
+        <button class="wt-btn danger" id="wt-delete-cycle">delete this cycle</button>
+        <input type="file" id="wt-import-all-file" accept="application/json" style="display:none;">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wt-toast" id="wt-toast"></div>
+
+<script>
+(function () {
+  const cycleSelectEl = document.getElementById('wt-cycle-select');
+  const cycleMetaEl = document.getElementById('wt-cycle-meta');
+  const newCycleBtn = document.getElementById('wt-new-cycle-btn');
+  const newCycleForm = document.getElementById('wt-new-cycle-form');
+  const ncLabelEl = document.getElementById('wt-nc-label');
+  const ncTrackEl = document.getElementById('wt-nc-track');
+  const ncTool1El = document.getElementById('wt-nc-tool1');
+  const ncTool2El = document.getElementById('wt-nc-tool2');
+  const gridPanelEl = document.getElementById('wt-grid-panel');
+  const progressEl = document.getElementById('wt-progress');
+  const toastEl = document.getElementById('wt-toast');
+
+  let cycles = [];
+  let activeCycleId = null;
+  let activeWeek = 1;
+  let ncTrack = 'base';
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    setTimeout(() => toastEl.classList.remove('show'), 1400);
+  }
+
+  function todayISO() {
+    const d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 10);
+  }
+
+  // 'YYYY-MM-DD' -> single/double-letter weekday hint: su, m, t, w, r, f, sa.
+  // Parsed as local date components (not via `new Date(str)`) to avoid the
+  // classic UTC-parsing off-by-one-day bug.
+  function weekdayHint(dateStr) {
+    if (!dateStr) return '';
+    const [y, m, d] = dateStr.split('-').map(Number);
+    if (!y || !m || !d) return '';
+    const letters = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    return letters[new Date(y, m - 1, d).getDay()];
+  }
+
+  function uid() {
+    return 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+  }
+
+  function weeksForTrack(track) {
+    return track === 'club' ? 8 : 4;
+  }
+
+  function buildDays(track) {
+    const weeks = weeksForTrack(track);
+    const days = [];
+    for (let w = 1; w <= weeks; w++) {
+      for (let d = 1; d <= 5; d++) {
+        days.push({ week: w, day: d, done: false, date: '', notes: '' });
+      }
+    }
+    return days;
+  }
+
+  // ---- Read-only link to the Daily Log's mobility data, matched by date ----
+  // Never writes to /daily-log; it only reads, so it can't clobber anything.
+  let mobilityByDate = {};
+
+  // https = installed phone copy (data stays on the phone); http = home server
+  const PHONE = location.protocol === 'https:';
+  const KEY = 'wildman-cycles';
+  let loadFailed = false;
+
+  async function loadMobility() {
+    if (PHONE) return;
+    try {
+      const res = await fetch('/daily-log/api/entries');
+      const all = await res.json();
+      const latest = {};
+      (Array.isArray(all) ? all : []).forEach(e => {
+        if (!e || !e.date || !e.mobility) return;
+        const prev = latest[e.date];
+        if (!prev || (e.createdAt || '') > (prev.createdAt || '')) latest[e.date] = e;
+      });
+      const map = {};
+      Object.keys(latest).forEach(date => {
+        const m = latest[date].mobility;
+        const keys = Object.keys(m);
+        map[date] = { done: keys.filter(k => m[k]).length, total: keys.length };
+      });
+      mobilityByDate = map;
+    } catch (e) {
+      mobilityByDate = {};
+    }
+    refreshMobilityBadges();
+  }
+
+  function applyMobilityBadge(el, date) {
+    if (!el) return;
+    el.className = 'wt-mobility-badge';
+    if (!date) { el.textContent = ''; return; }
+    const m = mobilityByDate[date];
+    if (!m) { el.textContent = 'mobility: none logged'; return; }
+    el.textContent = `mobility ${m.done}/${m.total}`;
+    if (m.total && m.done === m.total) el.classList.add('full');
+    else if (m.done) el.classList.add('partial');
+  }
+
+  function refreshMobilityBadges() {
+    const c = getActiveCycle();
+    if (!c) return;
+    gridPanelEl.querySelectorAll('.wt-day-row').forEach(row => {
+      const day = c.days.find(x => x.week === Number(row.dataset.week) && x.day === Number(row.dataset.day));
+      applyMobilityBadge(row.querySelector('.wt-mobility-badge'), day && day.date);
+    });
+  }
+
+  function getActiveCycle() {
+    return cycles.find(c => c.id === activeCycleId) || null;
+  }
+
+  async function loadCycles() {
+    try {
+      if (PHONE) {
+        cycles = JSON.parse(localStorage.getItem(KEY) || '[]');
+      } else {
+        const res = await fetch('/mwildman/api/cycles');
+        if (!res.ok) throw new Error('load failed');
+        cycles = await res.json();
+      }
+    } catch (e) {
+      cycles = [];
+      loadFailed = true;
+      toast('could not load data, saving is off');
+    }
+    if (cycles.length && !activeCycleId) {
+      activeCycleId = cycles[cycles.length - 1].id;
+    }
+    renderAll();
+  }
+
+  async function persist() {
+    if (loadFailed) { toast('not saved, reload first'); return; }
+    try {
+      if (PHONE) { localStorage.setItem(KEY, JSON.stringify(cycles)); return; }
+      const res = await fetch('/mwildman/api/cycles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cycles),
+      });
+      if (!res.ok) throw new Error('save failed');
+    } catch (e) {
+      toast('save failed, try again');
+    }
+  }
+
+  function renderAll() {
+    renderCycleSelect();
+    renderCycleMeta();
+    renderGrid();
+    renderProgress();
+  }
+
+  function renderCycleSelect() {
+    cycleSelectEl.innerHTML = '';
+    if (!cycles.length) {
+      const opt = document.createElement('option');
+      opt.textContent = 'no cycles yet';
+      opt.value = '';
+      cycleSelectEl.appendChild(opt);
+      cycleSelectEl.disabled = true;
+      return;
+    }
+    cycleSelectEl.disabled = false;
+    cycles.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = c.label;
+      if (c.id === activeCycleId) opt.selected = true;
+      cycleSelectEl.appendChild(opt);
+    });
+  }
+
+  function renderCycleMeta() {
+    const c = getActiveCycle();
+    if (!c) {
+      cycleMetaEl.style.display = 'none';
+      return;
+    }
+    cycleMetaEl.style.display = 'flex';
+    const trackLabel = c.track === 'club' ? 'Club Integration (8 wk)' : 'Base (4 wk)';
+    cycleMetaEl.innerHTML = `
+      <div class="wt-meta-line">
+        <b>${escapeHtml(trackLabel)}</b> &middot;
+        ${c.tool1 ? escapeHtml(c.tool1) : '<i>tool 1 unset</i>'}
+        ${c.tool2 ? ' + ' + escapeHtml(c.tool2) : ''}
+      </div>
+    `;
+  }
+
+  function renderProgress() {
+    const c = getActiveCycle();
+    if (!c) {
+      progressEl.innerHTML = '';
+      return;
+    }
+    const total = c.days.length;
+    const done = c.days.filter(d => d.done).length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    progressEl.innerHTML = `<b>${done}</b>/${total} days &middot; <b>${pct}%</b> complete`;
+  }
+
+  function renderGrid() {
+    const c = getActiveCycle();
+    if (!c) {
+      gridPanelEl.innerHTML = '<div class="wt-panel"><div class="wt-empty">No cycle yet — click "+ new cycle" to start Week 1, Day 1.</div></div>';
+      return;
+    }
+    const totalWeeks = weeksForTrack(c.track);
+    if (activeWeek > totalWeeks) activeWeek = totalWeeks;
+    if (activeWeek < 1) activeWeek = 1;
+
+    // Week tabs — one row, always full width, no orphaned trailing row.
+    let tabsHtml = '<div class="wt-week-tabs">';
+    tabsHtml += `<button type="button" class="wt-week-nav" id="wt-week-prev" ${activeWeek === 1 ? 'disabled' : ''}>&larr;</button>`;
+    for (let w = 1; w <= totalWeeks; w++) {
+      const doneCount = c.days.filter(d => d.week === w && d.done).length;
+      const allDone = doneCount === 5;
+      tabsHtml += `<button type="button" class="wt-week-tab${w === activeWeek ? ' active' : ''}${allDone ? ' complete' : ''}" data-week="${w}">Wk ${w}${allDone ? ' ✓' : ''}</button>`;
+    }
+    tabsHtml += `<button type="button" class="wt-week-nav" id="wt-week-next" ${activeWeek === totalWeeks ? 'disabled' : ''}>&rarr;</button>`;
+    tabsHtml += '</div>';
+
+    // Day cards for the active week only — two per row on wide screens, full width used.
+    let daysHtml = '<div class="wt-days-grid">';
+    for (let d = 1; d <= 5; d++) {
+      const day = c.days.find(x => x.week === activeWeek && x.day === d);
+      const doneClass = day.done ? ' done' : '';
+      daysHtml += `
+        <div class="wt-day-row${doneClass}" data-week="${activeWeek}" data-day="${d}">
+          <div class="wt-day-row-top">
+            <input type="checkbox" class="wt-check" ${day.done ? 'checked' : ''}>
+            <div class="wt-day-label">Day ${d} <span class="wt-day-dow">${day.date ? '(' + weekdayHint(day.date) + ')' : ''}</span></div>
+            <input type="date" class="wt-day-date" value="${day.date || ''}">
+          </div>
+          <textarea class="wt-day-notes" placeholder="notes">${escapeHtml(day.notes || '')}</textarea>
+          <div class="wt-day-row-actions">
+            <span class="wt-mobility-badge" data-role="mobility-badge"></span>
+            <span class="wt-day-saved" data-role="saved-badge"></span>
+            <button type="button" class="wt-btn primary wt-log-btn">log it</button>
+          </div>
+        </div>
+      `;
+    }
+    daysHtml += '</div>';
+
+    gridPanelEl.innerHTML = `<div class="wt-panel">${tabsHtml}${daysHtml}</div>`;
+
+    // Wire up week tab navigation.
+    gridPanelEl.querySelectorAll('.wt-week-tab').forEach(btn => {
+      btn.onclick = () => {
+        activeWeek = Number(btn.dataset.week);
+        renderGrid();
+      };
+    });
+    const prevBtn = document.getElementById('wt-week-prev');
+    const nextBtn = document.getElementById('wt-week-next');
+    if (prevBtn) prevBtn.onclick = () => { activeWeek--; renderGrid(); };
+    if (nextBtn) nextBtn.onclick = () => { activeWeek++; renderGrid(); };
+
+    // Wire up each day row.
+    gridPanelEl.querySelectorAll('.wt-day-row').forEach(row => {
+      const week = Number(row.dataset.week);
+      const dayNum = Number(row.dataset.day);
+      const day = c.days.find(x => x.week === week && x.day === dayNum);
+      const checkEl = row.querySelector('.wt-check');
+      const dateEl = row.querySelector('.wt-day-date');
+      const dowEl = row.querySelector('.wt-day-dow');
+      const notesEl = row.querySelector('.wt-day-notes');
+      const logBtn = row.querySelector('.wt-log-btn');
+      const savedBadge = row.querySelector('.wt-day-saved');
+
+      const mobBadge = row.querySelector('.wt-mobility-badge');
+      function updateDowHint() {
+        if (dowEl) dowEl.textContent = day.date ? `(${weekdayHint(day.date)})` : '';
+        applyMobilityBadge(mobBadge, day.date);
+      }
+      updateDowHint();
+
+      function flashSaved() {
+        savedBadge.textContent = 'saved ✓';
+        savedBadge.classList.add('show');
+        setTimeout(() => savedBadge.classList.remove('show'), 1600);
+      }
+
+      checkEl.onchange = async () => {
+        day.done = checkEl.checked;
+        if (day.done) {
+          if (!day.date) {
+            day.date = todayISO();
+            dateEl.value = day.date;
+          }
+        } else if (!notesEl.value.trim()) {
+          // Unchecked with no notes written — this was likely an accidental
+          // check, so clear the auto-filled date too rather than leaving a stray date.
+          day.date = '';
+          dateEl.value = '';
+        }
+        row.classList.toggle('done', day.done);
+        updateDowHint();
+        await persist();
+        flashSaved();
+        renderProgress();
+        // Refresh the tab bar so the "complete" checkmark on this week's tab stays in sync.
+        const tabBtn = gridPanelEl.querySelector(`.wt-week-tab[data-week="${week}"]`);
+        if (tabBtn) {
+          const doneCount = c.days.filter(dd => dd.week === week && dd.done).length;
+          tabBtn.classList.toggle('complete', doneCount === 5);
+          tabBtn.textContent = `Wk ${week}${doneCount === 5 ? ' ✓' : ''}`;
+        }
+      };
+      dateEl.onchange = async () => {
+        day.date = dateEl.value;
+        updateDowHint();
+        await persist();
+        flashSaved();
+      };
+
+      // Notes save explicitly via the "log it" button, so there's a clear, visible
+      // confirmation instead of a silent save-on-blur.
+      logBtn.onclick = async () => {
+        day.notes = notesEl.value;
+        logBtn.disabled = true;
+        const originalLabel = logBtn.textContent;
+        logBtn.textContent = 'saving…';
+        await persist();
+        logBtn.textContent = originalLabel;
+        logBtn.disabled = false;
+        flashSaved();
+        toast(`Week ${week} · Day ${dayNum} logged`);
+      };
+    });
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+  function escapeAttr(str) {
+    return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  }
+
+  cycleSelectEl.onchange = () => {
+    activeCycleId = cycleSelectEl.value;
+    activeWeek = 1;
+    renderCycleMeta();
+    renderGrid();
+    renderProgress();
+  };
+
+  newCycleBtn.onclick = () => {
+    newCycleForm.style.display = newCycleForm.style.display === 'none' ? 'block' : 'none';
+    if (newCycleForm.style.display === 'block') {
+      ncLabelEl.value = `Cycle ${cycles.length + 1}`;
+      ncTool1El.value = '';
+      ncTool2El.value = '';
+      ncTrack = 'base';
+      ncTrackEl.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.track === 'base'));
+    }
+  };
+  document.getElementById('wt-nc-cancel').onclick = () => {
+    newCycleForm.style.display = 'none';
+  };
+  ncTrackEl.querySelectorAll('button').forEach(btn => {
+    btn.onclick = () => {
+      ncTrack = btn.dataset.track;
+      ncTrackEl.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+    };
+  });
+
+  document.getElementById('wt-nc-create').onclick = async () => {
+    const label = ncLabelEl.value.trim() || `Cycle ${cycles.length + 1}`;
+    const cycle = {
+      id: uid(),
+      label,
+      track: ncTrack,
+      tool1: ncTool1El.value.trim(),
+      tool2: ncTool2El.value.trim(),
+      days: buildDays(ncTrack),
+      createdAt: new Date().toISOString(),
+    };
+    cycles.push(cycle);
+    activeCycleId = cycle.id;
+    activeWeek = 1;
+    await persist();
+    newCycleForm.style.display = 'none';
+    renderAll();
+    toast('cycle created');
+  };
+
+  document.getElementById('wt-delete-cycle').onclick = async () => {
+    const c = getActiveCycle();
+    if (!c) { toast('no cycle selected to delete'); return; }
+    const btn = document.getElementById('wt-delete-cycle');
+    if (btn.dataset.confirm !== 'yes') {
+      btn.dataset.confirm = 'yes';
+      btn.textContent = 'sure? click again';
+      setTimeout(() => { btn.dataset.confirm = ''; btn.textContent = 'delete this cycle'; }, 2500);
+      return;
+    }
+    cycles = cycles.filter(x => x.id !== c.id);
+    activeCycleId = cycles.length ? cycles[cycles.length - 1].id : null;
+    activeWeek = 1;
+    await persist();
+    btn.dataset.confirm = '';
+    btn.textContent = 'delete this cycle';
+    renderAll();
+    toast('cycle deleted');
+  };
+
+  document.getElementById('wt-export-all').onclick = () => {
+    if (!cycles.length) { toast('nothing to export'); return; }
+    const blob = new Blob([JSON.stringify(cycles, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `wildman-tracker-export-${todayISO()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast(`exported ${cycles.length} cycle(s)`);
+  };
+
+  document.getElementById('wt-import-all').onclick = () => {
+    document.getElementById('wt-import-all-file').click();
+  };
+
+  document.getElementById('wt-import-all-file').onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const incoming = JSON.parse(text);
+      if (!Array.isArray(incoming)) throw new Error('not an array');
+      const existingIds = new Set(cycles.map(c => c.id));
+      let added = 0;
+      incoming.forEach(item => {
+        if (!item || !item.id) return;
+        if (existingIds.has(item.id)) {
+          const i = cycles.findIndex(c => c.id === item.id);
+          if (JSON.stringify(cycles[i]) !== JSON.stringify(item) &&
+              confirm(`Replace "${cycles[i].label}" with the version in this file?`)) {
+            cycles[i] = item;
+            added++;
+          }
+          return;
+        }
+        cycles.push(item);
+        existingIds.add(item.id);
+        added++;
+      });
+      if (added) {
+        if (!activeCycleId) activeCycleId = cycles[cycles.length - 1].id;
+        await persist();
+        renderAll();
+        toast(`imported ${added} cycle${added === 1 ? '' : 's'}`);
+      } else {
+        toast('nothing new to import');
+      }
+    } catch (err) {
+      toast('invalid file');
+    }
+    e.target.value = '';
+  };
+
+  if (PHONE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  loadCycles().then(loadMobility);
+  // Pick up mobility logged in the Daily Log tab when you switch back here.
+  window.addEventListener('focus', loadMobility);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadMobility(); });
+})();
+</script>
+</body>
+</html>
+
+
