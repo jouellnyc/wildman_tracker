@@ -4,6 +4,8 @@ A small, dependency-free tracker for training cycles, weeks and days. It works i
 
 This is a personal project, not affiliated with or endorsed by <A HREF="https://www.wildmanathletica.com/">Wildman Athletica</A>.
 
+<img width="1419" height="962" alt="image" src="https://github.com/user-attachments/assets/5abe6338-94a8-442b-bb11-4ccd0fbaf4ea" />
+
 ## Where your data lives
 
 | How you open it | Data is saved |
