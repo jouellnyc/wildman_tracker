@@ -2,7 +2,7 @@
 
 A small, dependency-free tracker for training cycles, weeks and days. It works in the browser and installs on a phone for offline use.
 
-This is a personal project, not affiliated with or endorsed by Wildman Athletica.
+This is a personal project, not affiliated with or endorsed by <A HREF="https://www.wildmanathletica.com/">Wildman Athletica</A>.
 
 ## Where your data lives
 
