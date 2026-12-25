@@ -120,6 +120,11 @@
   .wt-btn.primary { background: var(--rust); color: #fff; border-color: var(--rust); font-weight: 600; }
   .wt-btn.primary:hover { background: #d9824a; }
   .wt-btn.danger:hover { color: var(--sun-red); border-color: var(--sun-red); }
+
+  /* export range: date inputs + presets under the manage buttons */
+  .wt-range { flex-wrap: wrap; margin-top: 10px; font-family: var(--mono); font-size: 11px; color: var(--ink-dim); }
+  .wt-range input[type="date"] { color-scheme: dark; }
+  .wt-range-count { margin-left: auto; }
   .wt-btn:hover { color: var(--ink); }
 
   .wt-meta-line {
@@ -398,6 +403,18 @@
         <input type="file" id="wt-import-all-file" accept="application/json" style="display:none;">
       </div>
     </div>
+    <div class="wt-row wt-range" id="wt-range">
+      <span>export range</span>
+      <input type="date" id="wt-range-from" aria-label="export from date">
+      <span>&rarr;</span>
+      <input type="date" id="wt-range-to" aria-label="export to date">
+      <button class="wt-btn" data-range="7">7d</button>
+      <button class="wt-btn" data-range="30">30d</button>
+      <button class="wt-btn" data-range="90">90d</button>
+      <button class="wt-btn" data-range="month">this month</button>
+      <button class="wt-btn" data-range="clear">clear</button>
+      <span class="wt-range-count" id="wt-range-count"></span>
+    </div>
   </div>
 </div>
 
@@ -557,6 +574,7 @@
   }
 
   function renderAll() {
+    refreshRangeSummary();
     renderCycleSelect();
     renderCycleMeta();
     renderGrid();
@@ -821,18 +839,81 @@
     toast('cycle deleted');
   };
 
-  document.getElementById('wt-export-all').onclick = () => {
+  // ---- Export, optionally limited to a date range ----
+  // Days are matched on their `date` (YYYY-MM-DD, compared as text; both ends inclusive, either
+  // may be empty). With a range set, only dated days inside it are exported, and only cycles
+  // that have at least one such day. Undated (planned) days are left out of a range export.
+  const rangeFromEl = document.getElementById('wt-range-from');
+  const rangeToEl = document.getElementById('wt-range-to');
+  const rangeCountEl = document.getElementById('wt-range-count');
+  const exportBtnEl = document.getElementById('wt-export-all');
+
+  function shiftDays(iso, delta) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + delta));
+    return dt.toISOString().slice(0, 10);
+  }
+
+  function presetRange(name) {
+    const today = todayISO();
+    if (name === 'clear') return { from: '', to: '' };
+    if (name === 'month') return { from: today.slice(0, 8) + '01', to: today };
+    return { from: shiftDays(today, -(Number(name) - 1)), to: today };
+  }
+
+  function dayInRange(day, from, to) {
+    return !!day.date && (!from || day.date >= from) && (!to || day.date <= to);
+  }
+
+  // [{ ...cycle, days: [days in range] }] for cycles with at least one day in range.
+  function cyclesInRange(from, to) {
+    return cycles
+      .map(c => ({ ...c, days: (c.days || []).filter(d => dayInRange(d, from, to)) }))
+      .filter(c => c.days.length);
+  }
+
+  function refreshRangeSummary() {
+    const from = rangeFromEl.value, to = rangeToEl.value;
+    const limited = !!(from || to);
+    exportBtnEl.textContent = limited ? 'export range (json)' : 'export all (json)';
+    if (from && to && from > to) { rangeCountEl.textContent = 'start is after end'; return; }
+    if (!limited) { rangeCountEl.textContent = ''; return; }
+    const inRange = cyclesInRange(from, to);
+    const dayCount = inRange.reduce((n, c) => n + c.days.length, 0);
+    rangeCountEl.textContent = `${dayCount} day(s) in ${inRange.length} cycle(s)`;
+  }
+
+  rangeFromEl.addEventListener('input', refreshRangeSummary);
+  rangeToEl.addEventListener('input', refreshRangeSummary);
+  document.querySelectorAll('#wt-range [data-range]').forEach(btn => {
+    btn.onclick = () => {
+      const r = presetRange(btn.dataset.range);
+      rangeFromEl.value = r.from;
+      rangeToEl.value = r.to;
+      refreshRangeSummary();
+    };
+  });
+
+  exportBtnEl.onclick = () => {
+    const from = rangeFromEl.value, to = rangeToEl.value;
+    if (from && to && from > to) { toast('start date is after end date'); return; }
+    const limited = !!(from || to);
+    const rows = limited ? cyclesInRange(from, to) : cycles;
     if (!cycles.length) { toast('nothing to export'); return; }
-    const blob = new Blob([JSON.stringify(cycles, null, 2)], { type: 'application/json' });
+    if (!rows.length) { toast('no days in that range'); return; }
+    const blob = new Blob([JSON.stringify(rows, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `wildman-tracker-export-${todayISO()}.json`;
+    a.download = limited
+      ? `wildman-tracker-export-${from || 'start'}_to_${to || 'end'}.json`
+      : `wildman-tracker-export-${todayISO()}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    toast(`exported ${cycles.length} cycle(s)`);
+    const dayCount = rows.reduce((n, c) => n + c.days.length, 0);
+    toast(limited ? `exported ${rows.length} cycle(s), ${dayCount} day(s)` : `exported ${rows.length} cycle(s)`);
   };
 
   document.getElementById('wt-import-all').onclick = () => {

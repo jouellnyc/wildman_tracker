@@ -21,6 +21,8 @@ You can keep notes and refer back to them later. The tracker is aware of the clu
 
 There is no automatic sync. Use **export all (json)** and **import all (json)** to move data between devices. Importing a cycle that already exists but differs asks before replacing it.
 
+To export only part of your history, set the **export range** dates (or tap 7d / 30d / 90d / this month) first. The button then reads **export range (json)** and writes just the days dated inside the range, for the cycles that have any. Undated planned days are left out. A range export is partial, so keep using **export all** for backups.
+
 ## Install on a phone
 
 1. Open the GitHub Pages address while online.
